@@ -12,6 +12,10 @@
             <h1 class="h3 brand-accent"><?= $h($item['title']) ?></h1>
             <?php if (!empty($error)): ?><div class="alert alert-danger"><?= $h($error) ?></div><?php endif; ?>
 
+            <?php if ($item['moderation'] !== 'visible'): ?>
+                <div class="alert alert-warning">This listing is <?= $h($item['moderation']) ?> by moderation. Other students cannot see it.</div>
+            <?php endif; ?>
+
             <p><strong>Status:</strong> <?= $h(ucfirst($item['status'])) ?></p>
             <p><strong>Category:</strong> <?= $h($item['category']) ?></p>
             <p><strong>Course:</strong> <?= $item['course_code'] ? $h($item['course_code'] . ' - ' . $item['course_name']) : 'Not linked to a course' ?></p>
@@ -23,7 +27,10 @@
             <?php if ($item['status'] === 'sold' && $item['sold_price'] !== null): ?>
                 <p><strong>Sold for:</strong> Tk <?= number_format((float)$item['sold_price'], 2) ?> on <?= $h($item['sold_at']) ?></p>
             <?php endif; ?>
-            <p><strong>Seller:</strong> <?= $h($item['seller_name']) ?> (<?= $h($item['seller_department']) ?>)</p>
+            <p>
+                <strong>Seller:</strong> <a href="<?= site_url('f16/user/' . (int)$item['user_id']) ?>"><?= $h($item['seller_name']) ?></a> (<?= $h($item['seller_department']) ?>)
+                <?php $this->load->view('partials/reputation', ['reputation' => $reputation]); ?>
+            </p>
             <p><strong>Posted:</strong> <?= $h($item['created_at']) ?></p>
             <p><?= nl2br($h($item['description'] ?? '')) ?></p>
             <?php if (!empty($item['image'])): ?><img class="img-fluid rounded mb-3" style="max-height: 320px;" src="<?= $h($item['image']) ?>" alt="Item picture"><?php endif; ?>
@@ -51,7 +58,7 @@
                 <hr>
                 <h2 class="h5">Manage your listing</h2>
                 <?php
-                $action = '/f1/' . (int)$item['id'] . '/update';
+                $action = site_url('f1/' . (int)$item['id'] . '/update');
                 $isEdit = true;
                 require __DIR__ . '/_form.php';
                 ?>
@@ -61,6 +68,9 @@
                 </form>
             <?php endif; ?>
             <a class="btn btn-outline-secondary mt-3" href="<?= site_url('f1') ?>">Back to listings</a>
+            <?php if ($loggedIn && !$isOwner): ?>
+                <a class="btn btn-link text-danger mt-3" href="<?= site_url('f17?item_id=' . (int)$item['id']) ?>">Report this listing</a>
+            <?php endif; ?>
         </div>
     </section>
 <?php endif; ?>
