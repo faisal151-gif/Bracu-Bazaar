@@ -56,6 +56,7 @@ class Wishlist_model extends Table_model
              FROM notifications n
              WHERE n.user_id = :user_id
                AND n.is_read = 0
+               AND n.type IN (\'alert\', \'general\')
                AND n.item_id IN (SELECT w.item_id FROM wishlist w WHERE w.user_id = :wish_user_id)
              ORDER BY n.created_at DESC, n.id DESC',
             ['user_id' => $userId, 'wish_user_id' => $userId]
@@ -73,12 +74,14 @@ class Wishlist_model extends Table_model
     /** Tell everybody who saved this item (except the seller) that something changed. */
     public function notifyWatchers(int $itemId, int $sellerId, string $message): void
     {
-        $this->query(
-            'INSERT INTO notifications (user_id, item_id, message)
-             SELECT w.user_id, :item_id, :message
-             FROM wishlist w
-             WHERE w.item_id = :watch_item_id AND w.user_id <> :seller_id',
-            ['item_id' => $itemId, 'message' => $message, 'watch_item_id' => $itemId, 'seller_id' => $sellerId]
-        );
+        $watchers = $this->query(
+            'SELECT user_id FROM wishlist WHERE item_id = :item_id AND user_id <> :seller_id',
+            ['item_id' => $itemId, 'seller_id' => $sellerId]
+        )->fetchAll();
+
+        $this->load->model('Notification_model');
+        foreach ($watchers as $watcher) {
+            $this->Notification_model->send((int)$watcher['user_id'], 'alert', $message, $itemId);
+        }
     }
 }

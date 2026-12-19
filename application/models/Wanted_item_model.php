@@ -15,17 +15,6 @@ class Wanted_item_model extends Table_model
         Offer_model::ensureSchema($this->pdo);
     }
 
-    public const CATEGORIES = [
-        'Book',
-        'Notes',
-        'Lab Materials',
-        'Electronics',
-        'Furniture',
-        'Clothing',
-        'Stationery',
-        'Other',
-    ];
-
     public const STATUSES = ['open', 'fulfilled', 'closed'];
 
     private function responses(): Wanted_response_model
@@ -106,7 +95,7 @@ class Wanted_item_model extends Table_model
         return $this->query(
             "SELECT id, title, price, listing_type, category
              FROM items
-             WHERE user_id = :user_id AND status = 'available'
+             WHERE user_id = :user_id AND status = 'available' AND moderation = 'visible'
              ORDER BY created_at DESC, id DESC",
             ['user_id' => $userId]
         )->fetchAll();
@@ -115,7 +104,7 @@ class Wanted_item_model extends Table_model
     public function findOwnedAvailableItem(int $itemId, int $userId): ?array
     {
         $row = $this->query(
-            "SELECT * FROM items WHERE id = :id AND user_id = :user_id AND status = 'available'",
+            "SELECT * FROM items WHERE id = :id AND user_id = :user_id AND status = 'available' AND moderation = 'visible'",
             ['id' => $itemId, 'user_id' => $userId]
         )->fetch();
         return $row ?: null;
@@ -174,13 +163,7 @@ class Wanted_item_model extends Table_model
 
     public function notify(int $userId, int $itemId, string $message): void
     {
-        $this->query(
-            'INSERT INTO notifications (user_id, item_id, message) VALUES (:user_id, :item_id, :message)',
-            [
-                'user_id' => $userId,
-                'item_id' => $itemId,
-                'message' => substr($message, 0, 255),
-            ]
-        );
+        $this->load->model('Notification_model');
+        $this->Notification_model->send($userId, 'wanted', $message, $itemId);
     }
 }

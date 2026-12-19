@@ -351,6 +351,7 @@ class Offer_model extends Table_model
              JOIN users u ON u.id = i.user_id
              WHERE i.status = 'available'
                AND i.listing_type = 'sell'
+               AND i.moderation = 'visible'
                AND i.user_id <> :buyer_id
              ORDER BY i.created_at DESC, i.id DESC",
             ['buyer_id' => $buyerId]
@@ -553,15 +554,10 @@ class Offer_model extends Table_model
         return $row ? (string)$row['full_name'] : 'Student';
     }
 
-    public function notify(int $userId, int $itemId, string $message): void
+    /** $important notifications are also e-mailed to users who asked for that (F20). */
+    public function notify(int $userId, int $itemId, string $message, bool $important = false): void
     {
-        $this->query(
-            'INSERT INTO notifications (user_id, item_id, message) VALUES (:user_id, :item_id, :message)',
-            [
-                'user_id' => $userId,
-                'item_id' => $itemId,
-                'message' => substr($message, 0, 255),
-            ]
-        );
+        $this->load->model('Notification_model');
+        $this->Notification_model->send($userId, 'offer', $message, $itemId, $important);
     }
 }
