@@ -126,6 +126,10 @@ class Messages extends MY_Controller
             $this->redirectTo('/f7');
         }
 
+        if ($item['moderation'] !== 'visible') {
+            $this->setFlash('danger', 'This listing is under moderation and is not available.');
+            $this->redirectTo('/f7');
+        }
         $sellerId = (int)$item['user_id'];
         if ($sellerId === $uid) {
             $this->setFlash('danger', 'You cannot start a buyer chat with yourself.');

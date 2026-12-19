@@ -25,6 +25,7 @@ class Book_swap_model extends MY_Model
              LEFT JOIN items requested ON requested.id = s.requested_item_id
              JOIN users proposer ON proposer.id = s.proposer_id
              LEFT JOIN users receiver ON receiver.id = s.receiver_id
+             WHERE offered.moderation = \'visible\'
              ORDER BY s.created_at DESC'
         )->fetchAll();
     }
@@ -50,7 +51,7 @@ class Book_swap_model extends MY_Model
     {
         return $this->query(
             "SELECT id, title, category FROM items
-             WHERE user_id = :owner_id AND status = 'available' AND category = 'Book'
+             WHERE user_id = :owner_id AND status = 'available' AND category = 'Book' AND moderation = 'visible'
              ORDER BY title",
             ['owner_id' => $ownerId]
         )->fetchAll();
@@ -61,7 +62,7 @@ class Book_swap_model extends MY_Model
         return $this->query(
             "SELECT i.id, i.title, i.category, u.full_name AS owner_name
              FROM items i JOIN users u ON u.id = i.user_id
-             WHERE i.status = 'available' AND i.category = 'Book'
+             WHERE i.status = 'available' AND i.category = 'Book' AND i.moderation = 'visible'
              ORDER BY i.title"
         )->fetchAll();
     }
@@ -71,7 +72,7 @@ class Book_swap_model extends MY_Model
         $offered = $this->query(
             "SELECT id FROM items
              WHERE id = :item_id AND user_id = :proposer_id
-               AND status = 'available' AND category = 'Book'",
+               AND status = 'available' AND category = 'Book' AND moderation = 'visible'",
             ['item_id' => $data['offered_item_id'], 'proposer_id' => $proposerId]
         )->fetch();
         if (!$offered) {
@@ -81,7 +82,7 @@ class Book_swap_model extends MY_Model
         if ($data['requested_item_id'] !== null) {
             $requested = $this->query(
                 "SELECT id FROM items
-                 WHERE id = :item_id AND status = 'available' AND category = 'Book'
+                 WHERE id = :item_id AND status = 'available' AND category = 'Book' AND moderation = 'visible'
                    AND user_id <> :proposer_id",
                 ['item_id' => $data['requested_item_id'], 'proposer_id' => $proposerId]
             )->fetch();

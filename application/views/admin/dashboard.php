@@ -1,12 +1,7 @@
-<?php if (!empty($accessDenied)): ?>
-    <section class="alert alert-danger" role="alert">
-        <h1 class="h4">Administrator access required</h1>
-        <p class="mb-0">Your account is not permitted to view database records.</p>
-    </section>
-<?php else: ?>
     <section class="card feature-card shadow-sm">
         <div class="card-body">
-            <h1 class="h3 brand-accent">Admin data dashboard</h1>
+            <h1 class="h3 brand-accent">F18: Raw Data</h1>
+            <?php $this->load->view('admin/_nav', ['active' => 'f18/data']); ?>
             <p class="text-secondary">Read-only view of database tables. Password hashes are hidden.</p>
             <p><?= count($tables) ?> tables found.</p>
 
@@ -59,4 +54,3 @@
             <?php endforeach; ?>
         </div>
     </section>
-<?php endif; ?>

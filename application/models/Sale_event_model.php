@@ -95,7 +95,7 @@ class Sale_event_model extends MY_Model
             'SELECT i.id, i.title, i.price, i.category
              FROM sale_event_items ei
              JOIN items i ON i.id = ei.item_id
-             WHERE ei.event_id = :event_id
+             WHERE ei.event_id = :event_id AND i.moderation = \'visible\'
              ORDER BY i.title',
             ['event_id' => $eventId]
         )->fetchAll();

@@ -40,6 +40,7 @@ class Conversation_model extends Table_model
              JOIN users u ON u.id = i.user_id
              WHERE i.user_id <> :buyer_id
                AND i.status IN ('available', 'reserved')
+               AND i.moderation = 'visible'
              ORDER BY i.created_at DESC, i.id DESC",
             ['buyer_id' => $buyerId]
         )->fetchAll();

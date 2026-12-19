@@ -24,6 +24,7 @@ class Lending_model extends MY_Model
              JOIN items i ON i.id = l.item_id
              JOIN users owner ON owner.id = l.owner_id
              LEFT JOIN users borrower ON borrower.id = l.borrower_id
+             WHERE i.moderation = \'visible\'
              ORDER BY l.created_at DESC'
         )->fetchAll();
     }
@@ -47,7 +48,7 @@ class Lending_model extends MY_Model
     {
         return $this->query(
             "SELECT id, title, category FROM items
-             WHERE user_id = :owner_id AND status = 'available'
+             WHERE user_id = :owner_id AND status = 'available' AND moderation = 'visible'
              ORDER BY title",
             ['owner_id' => $ownerId]
         )->fetchAll();
@@ -56,7 +57,7 @@ class Lending_model extends MY_Model
     public function create(int $ownerId, array $data): int
     {
         $owned = $this->query(
-            "SELECT id FROM items WHERE id = :item_id AND user_id = :owner_id AND status = 'available'",
+            "SELECT id FROM items WHERE id = :item_id AND user_id = :owner_id AND status = 'available' AND moderation = 'visible'",
             ['item_id' => $data['item_id'], 'owner_id' => $ownerId]
         )->fetch();
         if (!$owned) {
