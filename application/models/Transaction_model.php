@@ -160,13 +160,10 @@ class Transaction_model extends Table_model
                 'action' => 'create',
                 'item_id' => (int)$m['item_id'],
                 'buyer_id' => (int)$m['buyer_id'],
-                'offer_id' => $m['offer_id'] !== null ? (int)$m['offer_id'] : 0,
-                'meetup_id' => (int)$m['meetup_id'],
-                'final_price' => $price,
                 'location' => $m['location'],
             ]);
             $deals[] = [
-                'url' => '/f10?' . $qs,
+                'url' => site_url('f10?' . $qs),
                 'label' => 'Confirmed Meetup: ' . $m['title'] . ' — Tk ' . number_format($price, 0) . ' at ' . $m['location'] . ' (' . $m['buyer_name'] . ' / ' . $m['seller_name'] . ')',
             ];
         }
@@ -198,74 +195,45 @@ class Transaction_model extends Table_model
                 'action' => 'create',
                 'item_id' => (int)$o['item_id'],
                 'buyer_id' => (int)$o['buyer_id'],
-                'offer_id' => (int)$o['offer_id'],
-                'final_price' => (float)$o['current_price'],
             ]);
             $deals[] = [
-                'url' => '/f10?' . $qs,
+                'url' => site_url('f10?' . $qs),
                 'label' => 'Accepted Offer: ' . $o['title'] . ' — Agreed Tk ' . number_format((float)$o['current_price'], 0) . ' (' . $o['buyer_name'] . ' / ' . $o['seller_name'] . ')',
-            ];
-        }
-
-        // 3. Direct purchase handover on available listings where current user is buyer
-        $items = $this->query(
-            "SELECT i.id AS item_id, i.title, i.price, i.listing_type, u.full_name AS seller_name
-             FROM items i
-             JOIN users u ON u.id = i.user_id
-             LEFT JOIN transactions t ON t.item_id = i.id
-             WHERE i.user_id <> :buyer_id
-               AND i.status = 'available'
-               AND t.id IS NULL
-             ORDER BY i.created_at DESC, i.id DESC",
-            ['buyer_id' => $userId]
-        )->fetchAll();
-
-        foreach ($items as $it) {
-            $key = $it['item_id'] . ':' . $userId;
-            if (isset($seen[$key])) {
-                continue;
-            }
-            $seen[$key] = true;
-            $qs = http_build_query([
-                'action' => 'create',
-                'item_id' => (int)$it['item_id'],
-                'buyer_id' => $userId,
-                'final_price' => (float)$it['price'],
-            ]);
-            $priceText = $it['listing_type'] === 'sell'
-                ? 'Tk ' . number_format((float)$it['price'], 0)
-                : ucfirst((string)$it['listing_type']);
-            $deals[] = [
-                'url' => '/f10?' . $qs,
-                'label' => 'Direct Handover: ' . $it['title'] . ' — ' . $priceText . ' (Seller: ' . $it['seller_name'] . ')',
             ];
         }
 
         return $deals;
     }
 
-    public function validOfferId(int $offerId, int $itemId, int $buyerId, int $sellerId): ?int
+    /**
+     * Proof that buyer and seller both agreed to this deal: an accepted offer or a confirmed meetup.
+     * Each of these needs one side to propose and the other side to say yes.
+     * Returns null when nothing was agreed; 'price' is null without an accepted offer.
+     */
+    public function agreement(int $itemId, int $buyerId, int $sellerId): ?array
     {
-        if ($offerId < 1) {
-            return null;
-        }
-        $row = $this->query(
-            'SELECT id FROM offers WHERE id = :id AND item_id = :item_id AND buyer_id = :buyer_id AND seller_id = :seller_id',
-            ['id' => $offerId, 'item_id' => $itemId, 'buyer_id' => $buyerId, 'seller_id' => $sellerId]
+        $params = ['item_id' => $itemId, 'buyer_id' => $buyerId, 'seller_id' => $sellerId];
+        $offer = $this->query(
+            "SELECT id, current_price FROM offers
+             WHERE item_id = :item_id AND buyer_id = :buyer_id AND seller_id = :seller_id AND status = 'accepted'
+             ORDER BY id DESC LIMIT 1",
+            $params
         )->fetch();
-        return $row ? (int)$row['id'] : null;
-    }
+        $meetup = $this->query(
+            "SELECT id FROM meetups
+             WHERE item_id = :item_id AND buyer_id = :buyer_id AND seller_id = :seller_id AND status = 'confirmed'
+             ORDER BY id DESC LIMIT 1",
+            $params
+        )->fetch();
 
-    public function validMeetupId(int $meetupId, int $itemId, int $buyerId, int $sellerId): ?int
-    {
-        if ($meetupId < 1) {
+        if (!$offer && !$meetup) {
             return null;
         }
-        $row = $this->query(
-            'SELECT id FROM meetups WHERE id = :id AND item_id = :item_id AND buyer_id = :buyer_id AND seller_id = :seller_id',
-            ['id' => $meetupId, 'item_id' => $itemId, 'buyer_id' => $buyerId, 'seller_id' => $sellerId]
-        )->fetch();
-        return $row ? (int)$row['id'] : null;
+        return [
+            'offer_id' => $offer ? (int)$offer['id'] : null,
+            'meetup_id' => $meetup ? (int)$meetup['id'] : null,
+            'price' => $offer ? (float)$offer['current_price'] : null,
+        ];
     }
 
     public function recordTransaction(
@@ -349,13 +317,7 @@ class Transaction_model extends Table_model
 
     public function notify(int $userId, int $itemId, string $message): void
     {
-        $this->query(
-            'INSERT INTO notifications (user_id, item_id, message) VALUES (:user_id, :item_id, :message)',
-            [
-                'user_id' => $userId,
-                'item_id' => $itemId,
-                'message' => substr($message, 0, 255),
-            ]
-        );
+        $this->load->model('Notification_model');
+        $this->Notification_model->send($userId, 'transaction', $message, $itemId);
     }
 }
