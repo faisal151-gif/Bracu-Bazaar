@@ -389,3 +389,7 @@ main.auth-main {
     .auth-fields-grid { grid-template-columns: 1fr; gap: .85rem; }
     .auth-panel { padding: 1.6rem 1.15rem; }
 }
+
+/* F16-F20 */
+.stars { color: #b57900; }
+.notification-unread { border-left: 4px solid var(--bracu-gold); }

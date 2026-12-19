@@ -146,6 +146,7 @@ $fmtTime = static function (?string $ts): string {
     </div>
 
     <div class="text-center mt-3 no-print">
+        <a class="btn btn-warning btn-sm me-1" href="<?= site_url('f16') ?>">&#9733; Rate this deal</a>
         <a class="btn btn-outline-secondary btn-sm" href="<?= site_url('f10') ?>">&laquo; Back to All Transactions</a>
         <a class="btn btn-primary btn-sm ms-1" href="<?= site_url('') ?>">Marketplace Home</a>
     </div>

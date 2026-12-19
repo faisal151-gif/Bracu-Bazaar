@@ -15,18 +15,6 @@ class Meetup_model extends Table_model
         Offer_model::ensureSchema($this->pdo);
     }
 
-    public const SAFE_LOCATIONS = [
-        'UB2 Ground Floor Plaza',
-        'Merul Badda Campus Main Gate Security Desk',
-        'Prangon (Open Courtyard)',
-        'Central Library Entrance (Level 3)',
-        'Cafeteria Common Area (Level 6)',
-        'Student Lounge / Indoor Games Room',
-        'UB1 / UB2 Admission Office Lobby',
-        'BRACU Cafeteria',
-        'BRACU Library',
-    ];
-
     public function findItemWithSeller(int $itemId): ?array
     {
         $row = $this->query(
@@ -64,6 +52,7 @@ class Meetup_model extends Table_model
              WHERE (o.buyer_id = :u_buyer OR o.seller_id = :u_seller)
                AND o.status IN ('accepted', 'open')
                AND i.status IN ('available', 'reserved')
+               AND i.moderation = 'visible'
              ORDER BY o.updated_at DESC",
             ['u_buyer' => $userId, 'u_seller' => $userId]
         )->fetchAll();
@@ -86,6 +75,7 @@ class Meetup_model extends Table_model
              JOIN users u ON u.id = i.user_id
              WHERE i.user_id <> :buyer_id
                AND i.status IN ('available', 'reserved')
+               AND i.moderation = 'visible'
              ORDER BY i.created_at DESC, i.id DESC",
             ['buyer_id' => $userId]
         )->fetchAll();
@@ -256,13 +246,7 @@ class Meetup_model extends Table_model
 
     public function notify(int $userId, int $itemId, string $message): void
     {
-        $this->query(
-            'INSERT INTO notifications (user_id, item_id, message) VALUES (:user_id, :item_id, :message)',
-            [
-                'user_id' => $userId,
-                'item_id' => $itemId,
-                'message' => substr($message, 0, 255),
-            ]
-        );
+        $this->load->model('Notification_model');
+        $this->Notification_model->send($userId, 'meetup', $message, $itemId);
     }
 }

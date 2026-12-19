@@ -13,7 +13,10 @@ class Auth extends MY_Controller
 
     public function login(): void
     {
-        $error = null;
+        // set by MY_Controller when a banned or suspended user is signed out
+        $error = $_SESSION['auth_error'] ?? null;
+        unset($_SESSION['auth_error']);
+
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $email = trim((string)($_POST['email'] ?? ''));
             $password = (string)($_POST['password'] ?? '');
@@ -21,12 +24,16 @@ class Auth extends MY_Controller
         $user = $this->User_model->findByEmail($email);
 
             if ($user && password_verify($password, $user['password'])) {
-                $this->session->sess_regenerate(TRUE);
-                $_SESSION['user_id'] = (int)$user['id'];
-                $_SESSION['user_name'] = $user['full_name'];
-                $this->redirectTo('/');
+                $error = User_model::blockedReason($user);
+                if ($error === null) {
+                    $this->session->sess_regenerate(TRUE);
+                    $_SESSION['user_id'] = (int)$user['id'];
+                    $_SESSION['user_name'] = $user['full_name'];
+                    $this->redirectTo('/');
+                }
+            } else {
+                $error = 'Email or password is incorrect.';
             }
-            $error = 'Email or password is incorrect.';
         }
 
         $this->renderView('auth/login', ['title' => 'Sign in', 'error' => $error, 'isAuthPage' => true]);

@@ -119,9 +119,40 @@ $route['f15/(:num)']['GET']            = 'sale_events/detail/$1';
 $route['f15/(:num)/update']['POST']    = 'sale_events/update/$1';
 $route['f15/(:num)/delete']['POST']    = 'sale_events/delete/$1';
 
-// F16 - F20
-$route['f16']['GET'] = 'reviews/index';
-$route['f17']['GET'] = 'reports/index';
-$route['f18']['GET'] = 'admin/index';
-$route['f19']['GET'] = 'recommendations/index';
-$route['f20']['GET'] = 'notifications/index';
+// F16 - Ratings & Seller Reputation
+$route['f16']['GET']                   = 'reviews/index';
+$route['f16/(:num)/review']['POST']    = 'reviews/create/$1';
+$route['f16/user/(:num)']['GET']       = 'reviews/profile/$1';
+
+// F17 - Report & Flag System
+$route['f17']['GET']                   = 'reports/index';
+$route['f17/create']['POST']           = 'reports/create';
+
+// F18 - Admin Moderation Panel
+$route['f18']['GET']                                    = 'admin/index';
+$route['f18/reports/(:num)']['POST']                    = 'admin/decideReport/$1';
+$route['f18/listings']['GET']                           = 'admin/listings';
+$route['f18/listings/(:num)']['POST']                   = 'admin/moderateListing/$1';
+$route['f18/users']['GET']                              = 'admin/users';
+$route['f18/users/(:num)']['POST']                      = 'admin/moderateUser/$1';
+$route['f18/settings']['GET']                           = 'admin/settings';
+$route['f18/settings/([a-z_]+)/add']['POST']            = 'admin/addSetting/$1';
+$route['f18/settings/([a-z_]+)/(:num)/toggle']['POST']  = 'admin/toggleSetting/$1/$2';
+$route['f18/logs']['GET']                               = 'admin/logs';
+$route['f18/data']['GET']                               = 'admin/data';
+
+// F19 - Recommendations & Trending
+$route['f19']['GET']                   = 'recommendations/index';
+$route['f19/clear-history']['POST']    = 'recommendations/clearHistory';
+
+// F20 - Notification Center
+$route['f20']['GET']                   = 'notifications/index';
+$route['f20/(:num)/open']['GET']       = 'notifications/open/$1';
+$route['f20/(:num)/read']['POST']      = 'notifications/read/$1';
+$route['f20/read-all']['POST']         = 'notifications/readAll';
+$route['f20/preferences']['POST']      = 'notifications/preferences';
+$route['remind']['CLI']                = 'notifications/remind';
+
+// Keep this last. Only the addresses above exist: without it CodeIgniter would also accept
+// /controller/method, e.g. a plain link to /offers/accept/1 that skips the CSRF check.
+$route['(.+)'] = 'home/notFound';

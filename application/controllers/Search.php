@@ -10,7 +10,7 @@ class Search extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model(['Listing_model', 'Course_book_model']);
+        $this->load->model(['Listing_model', 'Course_book_model', 'Site_list_model']);
     }
 
     private function param(string $key, string $default = ''): string
@@ -41,7 +41,7 @@ class Search extends MY_Controller
             'f' => $filters,
             'items' => $model->search($filters),
             'courses' => $model->courses(),
-            'categories' => Listing_model::CATEGORIES,
+            'categories' => $this->Site_list_model->names('categories'),
             'conditions' => Listing_model::CONDITIONS,
             'types' => Listing_model::TYPES,
             'statuses' => Listing_model::STATUSES,

@@ -42,7 +42,7 @@ $showDealForm = ($dealItem !== null && $dealBuyer !== null && $dealSeller !== nu
             <div id="pickDealPanel" class="card border-success mb-4" style="display: none;">
                 <div class="card-body">
                     <h2 class="h5 text-success">Select a Deal to Complete Handover &amp; Issue Receipt</h2>
-                    <p class="small text-secondary mb-2">Choose an accepted offer, confirmed campus meetup, or available listing handover:</p>
+                    <p class="small text-secondary mb-2">Choose an accepted offer or a confirmed campus meetup:</p>
                     <div class="list-group">
                         <?php foreach ($completableDeals as $d): ?>
                             <a href="<?= $h($d['url']) ?>" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
@@ -77,12 +77,11 @@ $showDealForm = ($dealItem !== null && $dealBuyer !== null && $dealSeller !== nu
                         <input type="hidden" name="_csrf" value="<?= $h($csrfToken) ?>">
                         <input type="hidden" name="item_id" value="<?= (int)$dealItem['id'] ?>">
                         <input type="hidden" name="buyer_id" value="<?= (int)$dealBuyer['id'] ?>">
-                        <input type="hidden" name="offer_id" value="<?= (int)$preOfferId ?>">
-                        <input type="hidden" name="meetup_id" value="<?= (int)$preMeetupId ?>">
 
                         <div class="col-md-4">
                             <label class="form-label" for="final_price">Final Cash Amount Paid (Tk)</label>
-                            <input class="form-control" type="number" id="final_price" name="final_price" value="<?= $h((string)$prePrice) ?>" min="0" step="0.01" required>
+                            <input class="form-control" type="number" id="final_price" name="final_price" value="<?= $h((string)$prePrice) ?>" min="0" step="0.01" required<?= $uid === (int)$dealBuyer['id'] ? ' readonly' : '' ?>>
+                            <?php if ($uid === (int)$dealBuyer['id']): ?><div class="form-text">Only the seller can change the amount.</div><?php endif; ?>
                         </div>
 
                         <div class="col-md-8">

@@ -11,7 +11,7 @@ class Price_suggestion extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model(['Listing_model']);
+        $this->load->model(['Listing_model', 'Site_list_model']);
     }
 
     private function param(string $key): string
@@ -42,7 +42,7 @@ class Price_suggestion extends MY_Controller
             'submitted' => $submitted,
             'suggestion' => $suggestion,
             'courses' => $model->courses(),
-            'categories' => Listing_model::CATEGORIES,
+            'categories' => $this->Site_list_model->names('categories'),
             'conditions' => Listing_model::CONDITIONS,
         ]);
     }

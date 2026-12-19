@@ -23,6 +23,7 @@ class Giveaway_model extends MY_Model
              FROM giveaways g
              JOIN items i ON i.id = g.item_id
              JOIN users u ON u.id = g.user_id
+             WHERE i.moderation = \'visible\'
              ORDER BY g.created_at DESC'
         )->fetchAll();
     }
@@ -45,7 +46,7 @@ class Giveaway_model extends MY_Model
     {
         return $this->query(
             "SELECT id, title, category FROM items
-             WHERE user_id = :owner_id AND status = 'available'
+             WHERE user_id = :owner_id AND status = 'available' AND moderation = 'visible'
                AND listing_type = 'giveaway'
              ORDER BY title",
             ['owner_id' => $ownerId]
@@ -56,7 +57,7 @@ class Giveaway_model extends MY_Model
     {
         $item = $this->query(
             "SELECT id FROM items
-             WHERE id = :item_id AND user_id = :owner_id AND status = 'available'
+             WHERE id = :item_id AND user_id = :owner_id AND status = 'available' AND moderation = 'visible'
                AND listing_type = 'giveaway'",
             ['item_id' => $data['item_id'], 'owner_id' => $ownerId]
         )->fetch();

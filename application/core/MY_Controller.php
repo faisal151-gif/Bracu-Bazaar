@@ -9,9 +9,39 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class MY_Controller extends CI_Controller
 {
+    /** The signed-in user's row from the users table (without the password), or null for guests. */
+    protected ?array $currentUser = null;
+
     public function __construct()
     {
         parent::__construct();
+        $this->load->model(['Schema_model', 'User_model']);
+        $this->Schema_model->ensureSprint4();
+        $this->loadCurrentUser();
+    }
+
+    /**
+     * Reads the account again on every request, so a ban or suspension (F18) works immediately.
+     */
+    private function loadCurrentUser(): void
+    {
+        $userId = (int) ($_SESSION['user_id'] ?? 0);
+        if ($userId === 0) {
+            return;
+        }
+        $user = $this->User_model->findById($userId);
+        $blocked = $user !== null ? User_model::blockedReason($user) : 'Please sign in again.';
+        if ($blocked !== null) {
+            unset($_SESSION['user_id'], $_SESSION['user_name']);
+            $_SESSION['auth_error'] = $blocked;
+            redirect('login');
+        }
+        $this->currentUser = $user;
+    }
+
+    protected function isAdmin(): bool
+    {
+        return $this->currentUser !== null && $this->currentUser['role'] === 'admin';
     }
 
     /**
@@ -42,6 +72,12 @@ class MY_Controller extends CI_Controller
         $data['csrfToken'] = $this->security->get_csrf_hash();
         $data['currentUserId'] = (int) $this->session->userdata('user_id');
         $data['currentUserName'] = (string) $this->session->userdata('user_name');
+        $data['isAdmin'] = $this->isAdmin();
+        $data['unreadNotifications'] = 0;
+        if ($this->currentUser !== null) {
+            $this->load->model('Notification_model');
+            $data['unreadNotifications'] = $this->Notification_model->unreadCount((int) $this->currentUser['id']);
+        }
 
         $this->load->view('layouts/header', $data);
         $this->load->view($view, $data);
@@ -71,21 +107,32 @@ class MY_Controller extends CI_Controller
     {
         redirect(ltrim($path, '/'));
     }
-}
 
-/**
- * Simple base controller for placeholder feature overview pages (F16-F20).
- */
-abstract class Feature_page_controller extends MY_Controller
-{
-    abstract protected function feature(): array;
+    // ---------- helpers used by F16-F20 ----------
 
-    public function index(): void
+    /** Redirects with a message that the next page shows once. $type is a Bootstrap colour such as "success". */
+    protected function backTo(string $path, string $type, string $message): void
     {
-        $feature = $this->feature();
-        $this->renderView($feature['view'] . '/index', [
-            'title'   => 'F' . $feature['id'] . ' - ' . $feature['title'],
-            'feature' => $feature,
-        ]);
+        $_SESSION['flash'] = ['type' => $type, 'message' => $message];
+        $this->redirectTo($path);
+    }
+
+    protected function takeFlash(): ?array
+    {
+        $flash = $_SESSION['flash'] ?? null;
+        unset($_SESSION['flash']);
+        return $flash;
+    }
+
+    /** Trimmed text from a submitted form; "" when it is missing or not plain text. */
+    protected function postText(string $key): string
+    {
+        return is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+    }
+
+    /** Trimmed text from the URL query string; "" when it is missing or not plain text. */
+    protected function queryText(string $key): string
+    {
+        return is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
     }
 }

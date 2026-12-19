@@ -8,7 +8,6 @@ class Listing_model extends Table_model
 {
     protected const TABLE = 'items';
 
-    public const CATEGORIES = ['Book', 'Notes', 'Lab Materials', 'Electronics', 'Furniture', 'Other'];
     public const CONDITIONS = ['Like New', 'Very Good', 'Good', 'Fair'];
     public const TYPES = ['sell', 'swap', 'lend', 'giveaway'];
     public const STATUSES = ['available', 'reserved', 'sold'];
@@ -25,6 +24,8 @@ class Listing_model extends Table_model
         if ($userId !== null) {
             $sql .= ' AND i.user_id = :user_id';
             $params['user_id'] = $userId;
+        } else {
+            $sql .= " AND i.moderation = 'visible'";
         }
         if ($status !== '') {
             $sql .= ' AND i.status = :status';
@@ -118,10 +119,10 @@ class Listing_model extends Table_model
 
     public function search(array $f): array
     {
-        $sql = 'SELECT i.*, u.full_name AS seller_name
+        $sql = "SELECT i.*, u.full_name AS seller_name
                 FROM items i
                 JOIN users u ON u.id = i.user_id
-                WHERE 1 = 1';
+                WHERE i.moderation = 'visible'";
         $params = [];
 
         // every word typed must appear somewhere in title / description / course code / category

@@ -10,7 +10,7 @@
             <?php endif; ?>
         <?php endif; ?>
         <?php
-        $action = '/f1/create';
+        $action = site_url('f1/create');
         $isEdit = false;
         require __DIR__ . '/_form.php';
         ?>

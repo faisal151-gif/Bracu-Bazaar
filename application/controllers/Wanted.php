@@ -10,7 +10,7 @@ class Wanted extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model(['Wanted_item_model']);
+        $this->load->model(['Site_list_model', 'Wanted_item_model']);
     }
 
     private function model(): Wanted_item_model
@@ -56,7 +56,7 @@ class Wanted extends MY_Controller
 
         $keyword = isset($_GET['k']) && is_string($_GET['k']) ? trim($_GET['k']) : '';
         $category = isset($_GET['cat']) && is_string($_GET['cat']) ? trim($_GET['cat']) : '';
-        if ($category !== '' && !in_array($category, Wanted_item_model::CATEGORIES, true)) {
+        if ($category !== '' && !in_array($category, $this->Site_list_model->names('categories'), true)) {
             $category = '';
         }
         $course = isset($_GET['course']) && is_string($_GET['course']) ? strtoupper(trim($_GET['course'])) : '';
@@ -72,7 +72,7 @@ class Wanted extends MY_Controller
             'keyword' => $keyword,
             'category' => $category,
             'course' => $course,
-            'categories' => Wanted_item_model::CATEGORIES,
+            'categories' => $this->Site_list_model->names('categories'),
             'courses' => $model->courses(),
             'openRequests' => $openRequests,
             'myRequests' => $myRequests,
@@ -105,7 +105,7 @@ class Wanted extends MY_Controller
             $this->setFlash('danger', 'Please provide a request title (1–150 characters).');
             $this->redirectTo('/f9');
         }
-        if (!in_array($data['category'], Wanted_item_model::CATEGORIES, true)) {
+        if (!in_array($data['category'], $this->Site_list_model->names('categories'), true)) {
             $this->setFlash('danger', 'Please choose a valid item category.');
             $this->redirectTo('/f9');
         }

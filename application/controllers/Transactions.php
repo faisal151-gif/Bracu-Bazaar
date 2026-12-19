@@ -6,6 +6,7 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  */
 class Transactions extends MY_Controller
 {
+    private const NOT_AGREED = 'This deal is not agreed yet. The buyer and the seller need an accepted offer or a confirmed meetup first.';
 
     public function __construct()
     {
@@ -54,8 +55,7 @@ class Transactions extends MY_Controller
         $dealSeller = null;
         $prePrice = 0.0;
         $preLocation = 'UB2 Ground Floor Plaza';
-        $preOfferId = 0;
-        $preMeetupId = 0;
+        $flash = $this->pullFlash();
 
         $action = isset($_GET['action']) && is_string($_GET['action']) ? trim($_GET['action']) : '';
         $itemId = isset($_GET['item_id']) ? (int)$_GET['item_id'] : 0;
@@ -70,18 +70,17 @@ class Transactions extends MY_Controller
                 if ($buyerId > 0 && $buyerId !== $sellerId && ($uid === $sellerId || $uid === $buyerId)) {
                     $seller = $model->findUser($sellerId);
                     $buyer = $model->findUser($buyerId);
-                    if ($seller !== null && $buyer !== null) {
+                    $agreement = $model->agreement($itemId, $buyerId, $sellerId);
+                    if ($agreement === null) {
+                        $flash = $flash ?? ['type' => 'warning', 'message' => self::NOT_AGREED];
+                    } elseif ($seller !== null && $buyer !== null) {
                         $dealItem = $candidate;
                         $dealSeller = $seller;
                         $dealBuyer = $buyer;
-                        $prePrice = isset($_GET['final_price']) && is_numeric($_GET['final_price'])
-                            ? (float)$_GET['final_price']
-                            : (float)$candidate['price'];
+                        $prePrice = $agreement['price'] ?? (float)$candidate['price'];
                         if (isset($_GET['location']) && is_string($_GET['location']) && trim($_GET['location']) !== '') {
                             $preLocation = substr(trim($_GET['location']), 0, 120);
                         }
-                        $preOfferId = isset($_GET['offer_id']) ? (int)$_GET['offer_id'] : 0;
-                        $preMeetupId = isset($_GET['meetup_id']) ? (int)$_GET['meetup_id'] : 0;
                     }
                 }
             }
@@ -99,10 +98,8 @@ class Transactions extends MY_Controller
             'dealSeller' => $dealSeller,
             'prePrice' => $prePrice,
             'preLocation' => $preLocation,
-            'preOfferId' => $preOfferId,
-            'preMeetupId' => $preMeetupId,
             'completableDeals' => $model->completableDealsForUser($uid),
-            'flash' => $this->pullFlash(),
+            'flash' => $flash,
         ]);
     }
 
@@ -122,12 +119,14 @@ class Transactions extends MY_Controller
         $rawPrice = trim((string)($_POST['final_price'] ?? '0'));
         $location = trim((string)($_POST['location'] ?? 'BRACU Campus Safe Spot'));
         $note = trim((string)($_POST['note'] ?? ''));
-        $rawOfferId = (int)($_POST['offer_id'] ?? 0);
-        $rawMeetupId = (int)($_POST['meetup_id'] ?? 0);
 
         $item = $itemId > 0 ? $model->findItem($itemId) : null;
         if ($item === null) {
             $this->setFlash('danger', 'Item not found.');
+            $this->redirectTo('/f10');
+        }
+        if ($item['moderation'] !== 'visible') {
+            $this->setFlash('danger', 'This listing is under moderation and is not available.');
             $this->redirectTo('/f10');
         }
 
@@ -143,6 +142,15 @@ class Transactions extends MY_Controller
             $this->redirectTo('/f10/receipt?receipt_no=' . urlencode((string)$existing['receipt_no']));
         }
 
+        $agreement = $model->agreement($itemId, $buyerId, $sellerId);
+        if ($agreement === null) {
+            $this->setFlash('danger', self::NOT_AGREED);
+            $this->redirectTo('/f10');
+        }
+        if ($uid === $buyerId) {
+            // only the seller may record a different amount than the agreed or listed price
+            $rawPrice = (string)($agreement['price'] ?? $item['price']);
+        }
         if (!is_numeric($rawPrice) || (float)$rawPrice < 0 || (float)$rawPrice > 99999999) {
             $this->setFlash('danger', 'Please enter a valid final cash amount.');
             $this->redirectTo('/f10?action=create&item_id=' . $itemId . '&buyer_id=' . $buyerId);
@@ -157,10 +165,7 @@ class Transactions extends MY_Controller
         }
 
         $finalPrice = round((float)$rawPrice, 2);
-        $offerId = $model->validOfferId($rawOfferId, $itemId, $buyerId, $sellerId);
-        $meetupId = $model->validMeetupId($rawMeetupId, $itemId, $buyerId, $sellerId);
-
-        $receiptNo = $model->recordTransaction($item, $buyerId, $finalPrice, $location, $note, $offerId, $meetupId);
+        $receiptNo = $model->recordTransaction($item, $buyerId, $finalPrice, $location, $note, $agreement['offer_id'], $agreement['meetup_id']);
 
         $msg = "Deal completed for '" . $item['title'] . "'! Digital Receipt #" . $receiptNo . ' issued.';
         $model->notify($sellerId, $itemId, $msg);

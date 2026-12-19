@@ -40,7 +40,7 @@ class Wishlist extends MY_Controller
         }
         $this->load->model('Listing_model');
         $item = $this->Listing_model->find($itemId);
-        if (!$item) {
+        if (!$item || $item['moderation'] !== 'visible') {
             http_response_code(404);
             echo 'Listing not found.';
             return;

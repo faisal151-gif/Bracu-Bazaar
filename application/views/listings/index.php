@@ -1,6 +1,6 @@
 <?php
 $h = function ($v) { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); };
-$base = $mine ? '/f1?mine=1&amp;' : '/f1?';
+$base = site_url('f1') . ($mine ? '?mine=1&amp;' : '?');
 ?>
 <section class="card feature-card shadow-sm">
     <div class="card-body">
@@ -16,7 +16,7 @@ $base = $mine ? '/f1?mine=1&amp;' : '/f1?';
             <a class="btn btn-sm <?= $mine ? 'btn-outline-primary' : 'btn-primary' ?>" href="<?= site_url('f1') ?>">All listings</a>
             <a class="btn btn-sm <?= $mine ? 'btn-primary' : 'btn-outline-primary' ?>" href="<?= site_url('f1?mine=1') ?>">My listings</a>
             <span class="mx-2 text-secondary">|</span>
-            <a class="btn btn-sm <?= $status === '' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="<?= $mine ? '/f1?mine=1' : '/f1' ?>">Any status</a>
+            <a class="btn btn-sm <?= $status === '' ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="<?= site_url($mine ? 'f1?mine=1' : 'f1') ?>">Any status</a>
             <?php foreach ($statuses as $s): ?>
                 <a class="btn btn-sm <?= $status === $s ? 'btn-secondary' : 'btn-outline-secondary' ?>" href="<?= $base ?>status=<?= $h($s) ?>"><?= $h(ucfirst($s)) ?></a>
             <?php endforeach; ?>

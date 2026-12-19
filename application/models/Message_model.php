@@ -104,13 +104,7 @@ class Message_model extends Table_model
 
     public function notify(int $userId, int $itemId, string $message): void
     {
-        $this->query(
-            'INSERT INTO notifications (user_id, item_id, message) VALUES (:user_id, :item_id, :message)',
-            [
-                'user_id' => $userId,
-                'item_id' => $itemId,
-                'message' => substr($message, 0, 255),
-            ]
-        );
+        $this->load->model('Notification_model');
+        $this->Notification_model->send($userId, 'message', $message, $itemId);
     }
 }

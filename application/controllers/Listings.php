@@ -11,7 +11,7 @@ class Listings extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model(['Listing_model', 'Wishlist_model']);
+        $this->load->model(['Listing_model', 'Wishlist_model', 'Site_list_model', 'Review_model', 'Item_view_model']);
     }
 
     private function listings(): Listing_model
@@ -91,8 +91,16 @@ class Listings extends MY_Controller
     public function detail(int $id): void
     {
         $item = $this->listings()->find($id);
+        $isOwner = $item && (int)$item['user_id'] === $this->currentUserId();
+
+        // F17/F18: hidden and removed listings can only be opened by the owner and by administrators
+        if ($item && $item['moderation'] !== 'visible' && !$isOwner && !$this->isAdmin()) {
+            $item = null;
+        }
         if (!$item) {
-            http_response_code(404);
+            $this->setStatus(404);
+        } elseif (!$isOwner) {
+            $this->Item_view_model->record($id, $this->currentUserId()); // F19
         }
 
         $inWishlist = false;
@@ -105,6 +113,7 @@ class Listings extends MY_Controller
             'item' => $item,
             'data' => $item ? $this->formData($item) : [],
             'inWishlist' => $inWishlist,
+            'reputation' => $item ? $this->Review_model->reputation((int)$item['user_id']) : null, // F16
         ]));
     }
 
@@ -124,9 +133,14 @@ class Listings extends MY_Controller
             echo 'Listing not found or you do not own it.';
             return;
         }
+        if ($item['moderation'] === 'removed') {
+            http_response_code(403);
+            echo 'This listing was removed by an administrator and cannot be edited.';
+            return;
+        }
 
         $data = $this->formData(null);
-        $error = $this->validate($data, true);
+        $error = $this->validate($data, true, $item['category']);
         if ($error !== null) {
             $this->renderView('listings/detail', $this->formViewData([
                 'title' => $item['title'],
@@ -134,6 +148,7 @@ class Listings extends MY_Controller
                 'data' => $data,
                 'error' => $error,
                 'inWishlist' => false,
+                'reputation' => $this->Review_model->reputation((int)$item['user_id']),
             ]));
             return;
         }
@@ -223,7 +238,7 @@ class Listings extends MY_Controller
     {
         return array_merge([
             'courses' => $this->listings()->courses(),
-            'categories' => Listing_model::CATEGORIES,
+            'categories' => $this->Site_list_model->names('categories', $extra['data']['category'] ?? ''),
             'conditions' => Listing_model::CONDITIONS,
             'types' => Listing_model::TYPES,
             'statuses' => Listing_model::STATUSES,
@@ -232,7 +247,7 @@ class Listings extends MY_Controller
         ], $extra);
     }
 
-    private function validate(array $d, bool $updating): ?string
+    private function validate(array $d, bool $updating, string $currentCategory = ''): ?string
     {
         if ($d['title'] === '') {
             return 'Title is required.';
@@ -240,7 +255,7 @@ class Listings extends MY_Controller
         if (strlen($d['title']) > 150) {
             return 'Title must be 150 characters or fewer.';
         }
-        if (!in_array($d['category'], Listing_model::CATEGORIES, true)) {
+        if (!in_array($d['category'], $this->Site_list_model->names('categories', $currentCategory), true)) {
             return 'Choose a category.';
         }
         if ($d['course_code'] !== '' && !$this->listings()->courseExists($d['course_code'])) {

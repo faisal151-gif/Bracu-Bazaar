@@ -13,7 +13,7 @@ class Course_book_model extends Table_model
         return $this->query(
             "SELECT c.code, c.name, COUNT(i.id) AS item_count
              FROM courses c
-             LEFT JOIN items i ON i.course_code = c.code AND i.status = 'available'
+             LEFT JOIN items i ON i.course_code = c.code AND i.status = 'available' AND i.moderation = 'visible'
              GROUP BY c.code, c.name
              ORDER BY c.code"
         )->fetchAll();
@@ -36,7 +36,7 @@ class Course_book_model extends Table_model
                 FROM items i
                 JOIN users u ON u.id = i.user_id
                 JOIN courses c ON c.code = i.course_code
-                WHERE i.status = 'available'";
+                WHERE i.status = 'available' AND i.moderation = 'visible'";
         $params = [];
         if ($course !== '') {
             $sql .= ' AND i.course_code = :course';

@@ -10,7 +10,7 @@ class Meetups extends MY_Controller
     public function __construct()
     {
         parent::__construct();
-        $this->load->model(['Meetup_model']);
+        $this->load->model(['Site_list_model', 'Meetup_model']);
     }
 
     private function model(): Meetup_model
@@ -103,7 +103,7 @@ class Meetups extends MY_Controller
             'activeMeetups' => $activeMeetups,
             'pastMeetups' => $pastMeetups,
             'pendingCount' => $model->pendingCountForUser($uid),
-            'safeLocations' => Meetup_model::SAFE_LOCATIONS,
+            'safeLocations' => $this->Site_list_model->names('meetup_spots'),
             'proposeItem' => $proposeItem,
             'proposeBuyer' => $proposeBuyer,
             'proposeSeller' => $proposeSeller,
@@ -150,11 +150,15 @@ class Meetups extends MY_Controller
             $this->setFlash('danger', 'Invalid buyer/seller selection for meetup.');
             $this->redirectTo('/f8');
         }
+        if ($item['moderation'] !== 'visible') {
+            $this->setFlash('danger', 'This listing is under moderation and is not available.');
+            $this->redirectTo('/f8');
+        }
         if ($item['status'] === 'sold') {
             $this->setFlash('danger', 'This item has already been marked as sold.');
             $this->redirectTo('/f8');
         }
-        if (!in_array($location, Meetup_model::SAFE_LOCATIONS, true)) {
+        if (!in_array($location, $this->Site_list_model->names('meetup_spots'), true)) {
             $this->setFlash('danger', 'Please choose a designated BRACU campus safe spot.');
             $this->redirectTo('/f8?action=propose&item_id=' . $itemId . '&buyer_id=' . $buyerId);
         }
@@ -249,7 +253,7 @@ class Meetups extends MY_Controller
         $newTime = $this->normaliseTime($rawTime);
         $note = trim((string)($_POST['note'] ?? ''));
 
-        if (!in_array($location, Meetup_model::SAFE_LOCATIONS, true)) {
+        if (!in_array($location, $this->Site_list_model->names('meetup_spots'), true)) {
             $this->setFlash('danger', 'Please select a designated campus safe spot.');
             $this->redirectTo('/f8?tab=active');
         }

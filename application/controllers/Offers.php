@@ -113,6 +113,10 @@ class Offers extends MY_Controller
             $this->setFlash('danger', 'You cannot make an offer on your own listing.');
             $this->redirectTo('/f6');
         }
+        if ($item['moderation'] !== 'visible') {
+            $this->setFlash('danger', 'This listing is under moderation and is not available.');
+            $this->redirectTo('/f6');
+        }
         if ($item['status'] !== 'available' || $item['listing_type'] !== 'sell') {
             $this->setFlash('danger', 'This item is not currently available for price offers.');
             $this->redirectTo('/f6');
@@ -174,13 +178,19 @@ class Offers extends MY_Controller
 
         $agreedPrice = (float)$offer['current_price'];
         $itemId = (int)$offer['item_id'];
+        $item = $model->findItemWithSeller($itemId);
+        if ($item['moderation'] !== 'visible') {
+            $this->setFlash('danger', 'This listing is under moderation and is not available.');
+            $this->redirectTo('/f6');
+        }
         $model->acceptOffer($offerId, $uid, $itemId, $agreedPrice);
 
         $otherId = ($uid === (int)$offer['seller_id']) ? (int)$offer['buyer_id'] : (int)$offer['seller_id'];
         $model->notify(
             $otherId,
             $itemId,
-            'Your negotiated price of Tk ' . number_format($agreedPrice, 0) . " for '" . $offer['title'] . "' was ACCEPTED! Please schedule a campus meetup."
+            'Your negotiated price of Tk ' . number_format($agreedPrice, 0) . " for '" . $offer['title'] . "' was ACCEPTED! Please schedule a campus meetup.",
+            true
         );
 
         $this->setFlash('success', 'Offer accepted! Item is now reserved. You can now schedule a campus meetup to complete the deal.');

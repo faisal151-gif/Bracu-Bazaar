@@ -157,4 +157,41 @@ INSERT INTO recommendations (id, user_id, item_id, score, source) VALUES
 (1, 2, 2, 0.95000, 'personalized'),
 (2, NULL, 3, 0.72000, 'trending');
 
+-- Sprint 4 fixtures (F16-F20).
+UPDATE notifications SET type = 'alert' WHERE id = 1;
+UPDATE notifications SET type = 'transaction' WHERE id = 2;
+
+-- F16: three more completed sales so Ayesha (user 2) earns the Trusted Seller badge.
+INSERT INTO transactions
+    (id, receipt_no, item_id, item_title, item_category, course_code, item_condition, listing_type,
+     seller_id, buyer_id, asking_price, final_price, meetup_location, note)
+VALUES
+(3, 'SEED-2026-0003', NULL, 'MAT120 solved problem sheets', 'Notes', 'MAT120', 'Good', 'sell', 2, 5, 200.00, 180.00, 'BRACU Library', 'Seed transaction for testing.'),
+(4, 'SEED-2026-0004', NULL, 'CSE370 lab manual', 'Lab Materials', 'CSE370', 'Very Good', 'sell', 2, 4, 300.00, 300.00, 'BRACU Cafeteria', 'Seed transaction for testing.'),
+(5, 'SEED-2026-0005', NULL, 'Desk lamp', 'Furniture', NULL, 'Good', 'sell', 2, 3, 450.00, 400.00, 'UB2 Ground Floor Plaza', 'Seed transaction for testing.');
+INSERT INTO reviews (id, transaction_id, reviewer_id, reviewee_id, rating, comment) VALUES
+(3, 3, 5, 2, 5, 'Very neat notes, saved my midterm.'),
+(4, 4, 4, 2, 5, 'On time and exactly as described.'),
+(5, 5, 3, 2, 5, 'Second purchase from this seller. Recommended.');
+
+-- F17: two reports on item 6. One more student reporting it triggers the automatic hide.
+INSERT INTO reports (id, reporter_id, item_id, reported_user_id, reason, details, status) VALUES
+(2, 2, 6, 4, 'Fake listing', 'The photo and description do not match a real projector.', 'open'),
+(3, 5, 6, 4, 'Scam or fraud', 'Asked for an advance payment outside campus.', 'open');
+
+-- F19: browsing history behind the recommendations and the trending section.
+INSERT INTO item_views (user_id, item_id, view_day, viewed_at) VALUES
+(2, 7, CURDATE(), NOW()),
+(2, 3, CURDATE(), DATE_SUB(NOW(), INTERVAL 1 HOUR)),
+(3, 3, CURDATE(), NOW()),
+(5, 2, CURDATE(), NOW()),
+(5, 3, DATE_SUB(CURDATE(), INTERVAL 1 DAY), DATE_SUB(NOW(), INTERVAL 1 DAY)),
+(4, 2, CURDATE(), NOW());
+
+-- F20: an overdue loan, so the borrower and the owner both get a reminder.
+INSERT INTO items (id, user_id, title, description, category, course_code, item_condition, listing_type, price, status) VALUES
+(11, 4, 'Engineering drafting tool set', 'T-square, set squares and compass.', 'Other', NULL, 'Good', 'lend', 0.00, 'available');
+INSERT INTO lending_items (id, item_id, owner_id, borrower_id, available_from, available_until, lending_terms, status) VALUES
+(3, 11, 4, 5, DATE_SUB(CURDATE(), INTERVAL 10 DAY), DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'Return before the drawing exam.', 'borrowed');
+
 COMMIT;
