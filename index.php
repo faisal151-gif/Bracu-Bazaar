@@ -55,6 +55,9 @@
  */
 	define('ENVIRONMENT', isset($_SERVER['CI_ENV']) ? $_SERVER['CI_ENV'] : 'development');
 
+// XAMPP's php.ini is set to European time; the database and the users are in Dhaka.
+date_default_timezone_set('Asia/Dhaka');
+
 /*
  *---------------------------------------------------------------
  * ERROR REPORTING
@@ -66,7 +69,9 @@
 switch (ENVIRONMENT)
 {
 	case 'development':
-		error_reporting(-1);
+		// CodeIgniter 3 triggers "dynamic property" deprecation notices on PHP 8.2+,
+		// and printing them breaks every redirect and login.
+		error_reporting(E_ALL & ~E_DEPRECATED);
 		ini_set('display_errors', 1);
 	break;
 
