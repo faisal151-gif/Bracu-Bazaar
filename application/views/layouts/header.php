@@ -10,7 +10,7 @@ $displayUserName = !empty($currentUserName) ? (string)$currentUserName : (string
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="<?= base_url('assets/style.css') ?>?v=2" rel="stylesheet">
+    <link href="<?= base_url('assets/style.css') ?>?v=3" rel="stylesheet">
 </head>
 <body<?= !empty($isAuthPage) ? ' class="auth-body"' : '' ?>>
 <?php if (!empty($isAuthPage)): ?>
@@ -40,7 +40,8 @@ $displayUserName = !empty($currentUserName) ? (string)$currentUserName : (string
                     16 => 'Reviews', 17 => 'Reports', 18 => 'Moderation',
                     19 => 'Recommendations', 20 => 'Notifications'
                 ] as $id => $label): ?>
-                    <a class="nav-link" href="<?= site_url('f' . ($id)) ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></a>
+                    <?php if ($id === 18 && empty($isAdmin)) { continue; } ?>
+                    <a class="nav-link" href="<?= site_url('f' . ($id)) ?>"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?><?php if ($id === 20 && !empty($unreadNotifications)): ?> <span class="badge text-bg-warning" title="Unread notifications"><?= (int)$unreadNotifications ?></span><?php endif; ?></a>
                 <?php endforeach; ?>
             </div>
 

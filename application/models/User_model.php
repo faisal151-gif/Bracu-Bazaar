@@ -37,7 +37,8 @@ class User_model extends Table_model
     public function findById(int $id): ?array
     {
         $row = $this->query(
-            'SELECT id, full_name, student_id, department, email, phone, address, created_at
+            'SELECT id, full_name, student_id, department, email, phone, address, role, created_at,
+                    account_status, suspended_until, warning_count, email_notifications
              FROM users
              WHERE id = :id
              LIMIT 1',
@@ -96,5 +97,33 @@ class User_model extends Table_model
                 'password' => $hashedPassword,
             ]
         );
+    }
+
+    /** F18: why this account may not be used right now, or null when it is fine. */
+    public static function blockedReason(array $user): ?string
+    {
+        if ($user['account_status'] === 'banned') {
+            return 'This account has been banned by an administrator.';
+        }
+        if ($user['account_status'] === 'suspended' && $user['suspended_until'] > date('Y-m-d H:i:s')) {
+            return 'This account is suspended until ' . date('d M Y, h:i A', strtotime($user['suspended_until'])) . '.';
+        }
+        return null;
+    }
+
+    /** F18: user list for the moderation panel. */
+    public function searchForAdmin(string $keyword): array
+    {
+        $like = '%' . $keyword . '%';
+        return $this->query(
+            'SELECT u.id, u.full_name, u.student_id, u.department, u.email, u.role, u.account_status,
+                    u.suspended_until, u.warning_count,
+                    (SELECT COUNT(*) FROM items i WHERE i.user_id = u.id) AS listing_count,
+                    (SELECT COUNT(*) FROM reports r WHERE r.reported_user_id = u.id) AS report_count
+             FROM users u
+             WHERE u.full_name LIKE :name OR u.email LIKE :email OR u.student_id LIKE :sid
+             ORDER BY report_count DESC, u.full_name',
+            ['name' => $like, 'email' => $like, 'sid' => $like]
+        )->fetchAll();
     }
 }

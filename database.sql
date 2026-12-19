@@ -14,6 +14,10 @@ CREATE TABLE users (
     address VARCHAR(255) NOT NULL,
     password VARCHAR(255) NOT NULL,
     role ENUM('student', 'admin') NOT NULL DEFAULT 'student',
+    account_status ENUM('active', 'suspended', 'banned') NOT NULL DEFAULT 'active',
+    suspended_until DATETIME DEFAULT NULL,
+    warning_count INT UNSIGNED NOT NULL DEFAULT 0,
+    email_notifications TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
@@ -38,6 +42,7 @@ CREATE TABLE items (
     sold_price DECIMAL(10,2) DEFAULT NULL,
     sold_at DATETIME DEFAULT NULL,
     image VARCHAR(255) DEFAULT NULL,
+    moderation ENUM('visible', 'hidden', 'removed') NOT NULL DEFAULT 'visible',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_items_search (status, category, course_code),
     INDEX idx_items_owner (user_id, status),
@@ -62,6 +67,7 @@ CREATE TABLE notifications (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNSIGNED NOT NULL,
     item_id INT UNSIGNED DEFAULT NULL,
+    type VARCHAR(20) NOT NULL DEFAULT 'general',
     message VARCHAR(255) NOT NULL,
     is_read TINYINT(1) NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -356,3 +362,45 @@ CREATE TABLE recommendations (
     CONSTRAINT fk_recommendations_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_recommendations_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- F20: notification types a user switched on or off. No row means "on".
+CREATE TABLE notification_preferences (
+    user_id INT UNSIGNED NOT NULL,
+    type VARCHAR(20) NOT NULL,
+    is_enabled TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (user_id, type),
+    CONSTRAINT fk_notification_preferences_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- F19: opened listings. A signed-in user counts once per item and day.
+CREATE TABLE item_views (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id INT UNSIGNED DEFAULT NULL,
+    item_id INT UNSIGNED NOT NULL,
+    view_day DATE NOT NULL,
+    viewed_at DATETIME NOT NULL,
+    UNIQUE KEY uq_item_views_user_item_day (user_id, item_id, view_day),
+    INDEX idx_item_views_item_time (item_id, viewed_at),
+    CONSTRAINT fk_item_views_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_item_views_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- F18: item categories managed by administrators.
+CREATE TABLE categories (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(30) NOT NULL UNIQUE,
+    is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+INSERT INTO categories (name) VALUES
+('Book'), ('Notes'), ('Lab Materials'), ('Electronics'), ('Furniture'), ('Clothing'), ('Stationery'), ('Other');
+
+-- F18: campus meetup spots managed by administrators (used by F8).
+CREATE TABLE meetup_spots (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(120) NOT NULL UNIQUE,
+    is_active TINYINT(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB;
+INSERT INTO meetup_spots (name) VALUES
+('UB2 Ground Floor Plaza'), ('Merul Badda Campus Main Gate Security Desk'), ('Prangon (Open Courtyard)'),
+('Central Library Entrance (Level 3)'), ('Cafeteria Common Area (Level 6)'), ('Student Lounge / Indoor Games Room'),
+('UB1 / UB2 Admission Office Lobby'), ('BRACU Cafeteria'), ('BRACU Library');
