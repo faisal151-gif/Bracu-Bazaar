@@ -1,4 +1,5 @@
 <IfModule mod_rewrite.c>
+    SetEnv DB_NAME bracu_bazaar_demo
     RewriteEngine On
 
     # Serve existing files and folders (assets/, images, etc.) directly

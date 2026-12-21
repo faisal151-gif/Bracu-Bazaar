@@ -232,6 +232,22 @@ CREATE TABLE lost_found_reports (
     CONSTRAINT fk_lost_found_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+-- F11: A lost-report owner proposes a match; the other report owner confirms it.
+CREATE TABLE lost_found_matches (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    lost_report_id INT UNSIGNED NOT NULL,
+    found_report_id INT UNSIGNED NOT NULL,
+    proposed_by INT UNSIGNED NOT NULL,
+    status ENUM('pending', 'accepted', 'declined', 'cancelled') NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    responded_at DATETIME DEFAULT NULL,
+    INDEX idx_lost_found_matches_lost (lost_report_id, status),
+    INDEX idx_lost_found_matches_found (found_report_id, status),
+    CONSTRAINT fk_lost_found_match_lost FOREIGN KEY (lost_report_id) REFERENCES lost_found_reports(id) ON DELETE CASCADE,
+    CONSTRAINT fk_lost_found_match_found FOREIGN KEY (found_report_id) REFERENCES lost_found_reports(id) ON DELETE CASCADE,
+    CONSTRAINT fk_lost_found_match_user FOREIGN KEY (proposed_by) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- F12: Lending and borrowing offers.
 CREATE TABLE lending_items (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -258,6 +274,8 @@ CREATE TABLE book_swaps (
     receiver_id INT UNSIGNED DEFAULT NULL,
     note VARCHAR(255) DEFAULT NULL,
     status ENUM('open', 'accepted', 'rejected', 'completed', 'cancelled') NOT NULL DEFAULT 'open',
+    proposer_confirmed_at DATETIME DEFAULT NULL,
+    receiver_confirmed_at DATETIME DEFAULT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_book_swaps_status (status, created_at),
     CONSTRAINT fk_book_swaps_offered FOREIGN KEY (offered_item_id) REFERENCES items(id) ON DELETE CASCADE,
@@ -266,17 +284,34 @@ CREATE TABLE book_swaps (
     CONSTRAINT fk_book_swaps_receiver FOREIGN KEY (receiver_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- F13: Responses to swaps whose proposer is open to offers.
+CREATE TABLE book_swap_responses (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    swap_id INT UNSIGNED NOT NULL,
+    responder_id INT UNSIGNED NOT NULL,
+    offered_item_id INT UNSIGNED NOT NULL,
+    status ENUM('pending', 'accepted', 'rejected', 'withdrawn') NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_book_swap_response_item (swap_id, offered_item_id),
+    INDEX idx_book_swap_responses_status (swap_id, status),
+    CONSTRAINT fk_book_swap_response_swap FOREIGN KEY (swap_id) REFERENCES book_swaps(id) ON DELETE CASCADE,
+    CONSTRAINT fk_book_swap_response_user FOREIGN KEY (responder_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_book_swap_response_item FOREIGN KEY (offered_item_id) REFERENCES items(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- F14: Free giveaway listings.
 CREATE TABLE giveaways (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     item_id INT UNSIGNED NOT NULL,
     user_id INT UNSIGNED NOT NULL,
+    claimed_by INT UNSIGNED DEFAULT NULL,
     pickup_location VARCHAR(150) DEFAULT NULL,
     status ENUM('available', 'claimed', 'completed', 'withdrawn') NOT NULL DEFAULT 'available',
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_giveaways_status_created (status, created_at),
     CONSTRAINT fk_giveaways_item FOREIGN KEY (item_id) REFERENCES items(id) ON DELETE CASCADE,
-    CONSTRAINT fk_giveaways_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    CONSTRAINT fk_giveaways_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_giveaways_claimed_by FOREIGN KEY (claimed_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- F15: Time-limited campus sale events.

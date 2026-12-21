@@ -8,6 +8,7 @@
             </div>
             <a class="btn btn-primary" href="<?= site_url('f11/create') ?>">Create report</a>
         </div>
+        <?php if (!empty($flash)): ?><div class="alert alert-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <?php if (!$reports): ?>
             <p class="text-secondary">There are no reports yet.</p>
         <?php else: ?>

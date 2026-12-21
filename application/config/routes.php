@@ -86,6 +86,8 @@ $route['f11/create']['POST']           = 'lost_found/create';
 $route['f11/(:num)']['GET']            = 'lost_found/detail/$1';
 $route['f11/(:num)/update']['POST']    = 'lost_found/update/$1';
 $route['f11/(:num)/delete']['POST']    = 'lost_found/delete/$1';
+$route['f11/(:num)/match']['POST']     = 'lost_found/proposeMatch/$1';
+$route['f11/match/(:num)/respond']['POST'] = 'lost_found/respondMatch/$1';
 
 // F12 - Lending
 $route['f12']['GET']                   = 'lending/index';
@@ -94,6 +96,11 @@ $route['f12/create']['POST']           = 'lending/create';
 $route['f12/(:num)']['GET']            = 'lending/detail/$1';
 $route['f12/(:num)/update']['POST']    = 'lending/update/$1';
 $route['f12/(:num)/delete']['POST']    = 'lending/delete/$1';
+$route['f12/(:num)/request']['POST']  = 'lending/request/$1';
+$route['f12/(:num)/respond']['POST']  = 'lending/respond/$1';
+$route['f12/(:num)/return']['POST']   = 'lending/markReturned/$1';
+$route['f12/(:num)/close']['POST']    = 'lending/close/$1';
+$route['f12/(:num)/reopen']['POST']   = 'lending/reopen/$1';
 
 // F13 - Book Swaps
 $route['f13']['GET']                   = 'book_swaps/index';
@@ -102,6 +109,10 @@ $route['f13/create']['POST']           = 'book_swaps/create';
 $route['f13/(:num)']['GET']            = 'book_swaps/detail/$1';
 $route['f13/(:num)/update']['POST']    = 'book_swaps/update/$1';
 $route['f13/(:num)/delete']['POST']    = 'book_swaps/delete/$1';
+$route['f13/(:num)/respond']['POST']   = 'book_swaps/respond/$1';
+$route['f13/(:num)/responses']['POST'] = 'book_swaps/createResponse/$1';
+$route['f13/(:num)/responses/(:num)']['POST'] = 'book_swaps/decideResponse/$1/$2';
+$route['f13/(:num)/complete']['POST']  = 'book_swaps/confirmCompletion/$1';
 
 // F14 - Giveaways
 $route['f14']['GET']                   = 'giveaways/index';
@@ -110,6 +121,9 @@ $route['f14/create']['POST']           = 'giveaways/create';
 $route['f14/(:num)']['GET']            = 'giveaways/detail/$1';
 $route['f14/(:num)/update']['POST']    = 'giveaways/update/$1';
 $route['f14/(:num)/delete']['POST']    = 'giveaways/delete/$1';
+$route['f14/(:num)/claim']['POST']     = 'giveaways/claim/$1';
+$route['f14/(:num)/complete']['POST']  = 'giveaways/complete/$1';
+$route['f14/(:num)/withdraw']['POST']  = 'giveaways/withdraw/$1';
 
 // F15 - Sale Events
 $route['f15']['GET']                   = 'sale_events/index';
@@ -118,6 +132,8 @@ $route['f15/create']['POST']           = 'sale_events/create';
 $route['f15/(:num)']['GET']            = 'sale_events/detail/$1';
 $route['f15/(:num)/update']['POST']    = 'sale_events/update/$1';
 $route['f15/(:num)/delete']['POST']    = 'sale_events/delete/$1';
+$route['f15/(:num)/items']['POST']     = 'sale_events/addItem/$1';
+$route['f15/(:num)/items/(:num)/remove']['POST'] = 'sale_events/removeItem/$1/$2';
 
 // F16 - Ratings & Seller Reputation
 $route['f16']['GET']                   = 'reviews/index';

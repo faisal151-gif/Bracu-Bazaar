@@ -22,11 +22,27 @@ class Lending extends MY_Controller
         return $this->Lending_model;
     }
 
+    private function setFlash(string $type, string $message): void
+    {
+        $_SESSION['f12_flash'] = ['type' => $type, 'message' => $message];
+    }
+
+    private function pullFlash(): ?array
+    {
+        if (!isset($_SESSION['f12_flash']) || !is_array($_SESSION['f12_flash'])) {
+            return null;
+        }
+        $flash = $_SESSION['f12_flash'];
+        unset($_SESSION['f12_flash']);
+        return $flash;
+    }
+
     public function index(): void
     {
         $this->renderView('lending/index', [
             'title' => 'Item Lending & Borrowing',
             'records' => $this->model()->all(),
+            'flash' => $this->pullFlash(),
         ]);
     }
 
@@ -62,7 +78,97 @@ class Lending extends MY_Controller
         if (!$record) {
             http_response_code(404);
         }
-        $this->renderView('lending/detail', ['title' => 'Lending Offer', 'record' => $record]);
+        $this->renderView('lending/detail', [
+            'title' => 'Lending Offer',
+            'record' => $record,
+            'flash' => $this->pullFlash(),
+        ]);
+    }
+
+    public function request(int $id): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f12/' . $id);
+        }
+        $success = $this->model()->requestBorrow($id, (int)$_SESSION['user_id']);
+        $this->setFlash(
+            $success ? 'success' : 'danger',
+            $success ? 'Your borrow request was sent to the owner.' : 'This offer is no longer available to request.'
+        );
+        $this->redirectTo('/f12/' . $id);
+    }
+
+    public function respond(int $id): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f12/' . $id);
+        }
+        $decision = trim((string)($_POST['decision'] ?? ''));
+        if (!in_array($decision, ['accept', 'reject'], true)) {
+            $this->setFlash('danger', 'Choose whether to accept or reject the request.');
+            $this->redirectTo('/f12/' . $id);
+        }
+        try {
+            $success = $this->model()->respondToRequest($id, (int)$_SESSION['user_id'], $decision);
+            $this->setFlash(
+                $success ? 'success' : 'danger',
+                $success
+                    ? ($decision === 'accept' ? 'Borrow request accepted.' : 'Borrow request rejected.')
+                    : 'No pending borrow request was found for this offer.'
+            );
+        } catch (DomainException $exception) {
+            $this->setFlash('danger', $exception->getMessage());
+        }
+        $this->redirectTo('/f12/' . $id);
+    }
+
+    public function markReturned(int $id): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f12/' . $id);
+        }
+        $success = $this->model()->markReturned($id, (int)$_SESSION['user_id']);
+        $this->setFlash(
+            $success ? 'success' : 'danger',
+            $success ? 'The item has been marked as returned.' : 'This offer is not an active loan you own.'
+        );
+        $this->redirectTo('/f12/' . $id);
+    }
+
+    public function close(int $id): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f12/' . $id);
+        }
+        $success = $this->model()->closeOffer($id, (int)$_SESSION['user_id']);
+        $this->setFlash(
+            $success ? 'success' : 'danger',
+            $success ? 'The lending offer was closed.' : 'Only an available offer you own can be closed.'
+        );
+        $this->redirectTo('/f12/' . $id);
+    }
+
+    public function reopen(int $id): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f12/' . $id);
+        }
+        $success = $this->model()->reopenOffer($id, (int)$_SESSION['user_id']);
+        $this->setFlash(
+            $success ? 'success' : 'danger',
+            $success ? 'The lending offer is available again.' : 'Only a returned or closed offer you own can be reopened.'
+        );
+        $this->redirectTo('/f12/' . $id);
     }
 
     public function update(int $id): void
@@ -114,7 +220,6 @@ class Lending extends MY_Controller
             'available_from' => trim((string)($_POST['available_from'] ?? '')),
             'available_until' => trim((string)($_POST['available_until'] ?? '')),
             'lending_terms' => trim((string)($_POST['lending_terms'] ?? '')),
-            'status' => trim((string)($_POST['status'] ?? 'available')),
         ];
     }
 
@@ -132,9 +237,6 @@ class Lending extends MY_Controller
         if ($data['available_from'] !== '' && $data['available_until'] !== ''
             && $data['available_from'] > $data['available_until']) {
             return 'The end date must be on or after the start date.';
-        }
-        if ($updating && !in_array($data['status'], ['available', 'requested', 'borrowed', 'returned', 'closed'], true)) {
-            return 'Choose a valid lending status.';
         }
         return null;
     }

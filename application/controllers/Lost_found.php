@@ -21,11 +21,27 @@ class Lost_found extends MY_Controller
         return $this->Lost_found_model;
     }
 
+    private function setFlash(string $type, string $message): void
+    {
+        $_SESSION['f11_flash'] = ['type' => $type, 'message' => $message];
+    }
+
+    private function pullFlash(): ?array
+    {
+        if (!isset($_SESSION['f11_flash']) || !is_array($_SESSION['f11_flash'])) {
+            return null;
+        }
+        $flash = $_SESSION['f11_flash'];
+        unset($_SESSION['f11_flash']);
+        return $flash;
+    }
+
     public function index(): void
     {
         $this->renderView('lostfound/index', [
             'title' => 'Lost & Found Board',
             'reports' => $this->model()->all(),
+            'flash' => $this->pullFlash(),
         ]);
     }
 
@@ -46,11 +62,72 @@ class Lost_found extends MY_Controller
 
     public function detail(int $id): void
     {
-        $report = $this->model()->findById($id);
+        $model = $this->model();
+        $report = $model->findById($id);
         if (!$report) {
             http_response_code(404);
         }
-        $this->renderView('lostfound/detail', ['title' => 'Lost & Found Report', 'report' => $report]);
+        $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;
+        $isOwner = $report && (int)$report['user_id'] === $userId;
+        $this->renderView('lostfound/detail', [
+            'title' => 'Lost & Found Report',
+            'report' => $report,
+            'matchCandidates' => $isOwner && $report['status'] === 'open'
+                ? $model->matchCandidates($id, $userId)
+                : [],
+            'incomingMatches' => $isOwner ? $model->incomingMatches($id, $userId) : [],
+            'outgoingMatches' => $isOwner ? $model->outgoingMatches($id, $userId) : [],
+            'flash' => $this->pullFlash(),
+        ]);
+    }
+
+    public function proposeMatch(int $id): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f11/' . $id);
+        }
+
+        try {
+            $this->model()->proposeMatch(
+                $id,
+                (int)($_POST['target_report_id'] ?? 0),
+                (int)$_SESSION['user_id']
+            );
+            $this->setFlash('success', 'Match proposal sent. The other reporter must confirm it.');
+        } catch (DomainException $exception) {
+            $this->setFlash('danger', $exception->getMessage());
+        }
+        $this->redirectTo('/f11/' . $id);
+    }
+
+    public function respondMatch(int $matchId): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f11');
+        }
+        $decision = trim((string)($_POST['decision'] ?? ''));
+        if (!in_array($decision, ['accept', 'decline'], true)) {
+            $this->setFlash('danger', 'Choose whether to accept or decline the match.');
+            $this->redirectTo('/f11');
+        }
+
+        try {
+            $reportId = $this->model()->respondToMatch($matchId, (int)$_SESSION['user_id'], $decision);
+            $this->setFlash(
+                $decision === 'accept' ? 'success' : 'info',
+                $decision === 'accept'
+                    ? 'The match was confirmed and both reports are resolved.'
+                    : 'The match proposal was declined.'
+            );
+            $this->redirectTo('/f11/' . $reportId);
+        } catch (DomainException $exception) {
+            $this->setFlash('danger', $exception->getMessage());
+            $this->redirectTo('/f11');
+        }
     }
 
     public function update(int $id): void
@@ -64,12 +141,8 @@ class Lost_found extends MY_Controller
         }
         $error = $this->validate($data, true);
         if ($error !== null) {
-            $this->renderView('lostfound/detail', [
-                'title' => 'Lost & Found Report',
-                'report' => $this->model()->findById($id),
-                'error' => $error,
-            ]);
-            return;
+            $this->setFlash('danger', $error);
+            $this->redirectTo('/f11/' . $id);
         }
 
         if (!$this->model()->updateOwned($id, (int)$_SESSION['user_id'], $data)) {
@@ -105,7 +178,6 @@ class Lost_found extends MY_Controller
             'location' => trim((string)($_POST['location'] ?? '')),
             'event_date' => trim((string)($_POST['event_date'] ?? '')),
             'image' => trim((string)($_POST['image'] ?? '')),
-            'status' => trim((string)($_POST['status'] ?? 'open')),
         ];
     }
 
@@ -125,9 +197,6 @@ class Lost_found extends MY_Controller
         }
         if ($data['image'] !== '' && filter_var($data['image'], FILTER_VALIDATE_URL) === false) {
             return 'Image must be a valid URL.';
-        }
-        if ($updating && !in_array($data['status'], ['open', 'matched', 'resolved', 'closed'], true)) {
-            return 'Choose a valid report status.';
         }
         return null;
     }

@@ -14,7 +14,7 @@ The seed inserts fixture rows only; the schema is in `database.sql`. Every fixtu
 From Command Prompt:
 
 ```bat
-C:\xampp\mysql\bin\mysql.exe -u root bracu_bazaar < "D:\cse470\Final_project\seed_data.sql"
+C:\xampp\mysql\bin\mysql.exe -u root bracu_bazaar < "D:\cse470\gitHub_foysal\Bracu-Bazaar\seed_data.sql"
 ```
 
 Alternatively, open phpMyAdmin, select `bracu_bazaar`, choose **Import**, and select `seed_data.sql`.
@@ -78,11 +78,11 @@ Use the fixture IDs as shown only after seeding an empty schema. All 20 features
 | **F8 — Meetups** | Student 3, then Student 2 | Propose a meetup for item #2; the other person confirms. | Status **confirmed**. | `meetups` |
 | **F9 — Wanted Board** | Student 3, then Student 1 | Post a request; the other student responds with a listing. | The requester is notified. | `wanted_items` |
 | **F10 — Transactions** | Student 2 | After F6 or F8, `/f10` → **Record Completed Handover**. | A receipt for both; the item is sold. Without an accepted offer or confirmed meetup no deal can be recorded, and the buyer cannot change the price. | `transactions` |
-| **F11 — Lost & Found** | Student 1 | Open `/f11`; click **Create report**; choose “I lost an item,” enter item name `Blue calculator`, location `Library`, and today's date; publish. | Seeded reports appear. The new report is added with status `open` and Student 1 as reporter. | Existing `lost_found_reports` #1–#3; new report should be #4 on a fresh fixture DB |
-| **F12 — Lending & Borrowing** | Student 1 | Open `/f12` and inspect the two seeded records. Click **Offer an item**; choose **Adjustable laptop stand** (item #5), enter availability dates/terms, and publish. | Existing lending records appear; the new listing opens at its detail page and is owned by Student 1. | `lending_items` #1–#2; source `items` #5. New lending row is #3 on a fresh fixture DB |
-| **F13 — Book Swap** | Student 1 | Open `/f13`; inspect the two offers. Click **Offer a book**, offer **CSE110 Programming Language I course book** (item #8), request **CSE370 Database Systems textbook** (item #2), and publish. | Existing swaps appear; the new swap detail page shows the chosen books and an open status. | `book_swaps` #1–#2; source items #8 and #2. New swap row is #3 |
-| **F14 — Giveaway** | Student 1 | Open `/f14`; inspect the seeded chair and charger. Click **Offer a giveaway**, select **USB-C phone charger** (item #10), enter `Cafeteria` as pickup, and publish. | Seeded giveaways appear; the new giveaway detail page is shown with the selected pickup location. | `giveaways` #1–#2; source `items` #10. New giveaway row is #3 |
-| **F15 — Semester-End Sale** | Student 1 | Open `/f15`; inspect the scheduled event. Click **Create event**; enter an event title, `Room 602`, and valid start/end datetimes (end after start); schedule it. | The seeded event appears with its organizer and linked items. The new event opens at its detail page. | `sale_events` #1; `sale_event_items` links to `items` #2–#3. New event row is #2 |
+| **F11 — Lost & Found** | Student 1, then Student 2 | Student 1 creates an open “lost” report at `/f11`. Student 2 creates a matching “found” report. Student 1 proposes the match from their report; Student 2 confirms it. | Both reports become `resolved` only after the other reporter confirms. A reporter cannot confirm their own proposal. | `lost_found_reports`; `lost_found_matches` |
+| **F12 — Lending & Borrowing** | Student 1, then Student 2 | Student 1 first creates an F1 listing with type **Lend**, then creates a lending offer at `/f12`. Student 2 requests it; Student 1 accepts. Student 1 marks it returned after handover. | Only one borrower request can be pending/active. Acceptance reserves the item; return makes it available again. | `lending_items`; source `items` listing type `lend` |
+| **F13 — Book Swap** | Student 1, then Student 2 | Student 1 creates an F1 **Book** listing with type **Swap**, then posts an offer at `/f13`. For a direct request, Student 2 owns the requested book and accepts. Both students separately confirm the exchange. | Books are reserved on acceptance and transferred to the opposite owner only after both confirmations. For an open offer, another student submits a book response and the proposer chooses one response. | `book_swaps`, `book_swap_responses`; source `items` listings type `swap` |
+| **F14 — Giveaway** | Student 1, then Student 2 | Student 1 creates an F1 listing with type **Giveaway**, posts it at `/f14`, and sets a pickup location. Student 2 claims it. Student 1 confirms the handover after giving them the item. | The first claim reserves the item; other students cannot claim it. Handover transfers the item to the claimant and completes the giveaway. | `giveaways.claimed_by`; source `items` listing type `giveaway` |
+| **F15 — Semester-End Sale** | Student 1 | Create an F1 listing with type **Sell**, then create a scheduled event at `/f15`. From event details, add that listing and optionally remove it again. | Only the organizer's own available, visible sale listings can be linked. Linking/removing does not remove or sell the marketplace listing. | `sale_events`, `sale_event_items`; source `items` listing type `sell` |
 | **F16 — Reviews** | Student 1 | `/f16`: see 82/100 and the **Trusted Seller** badge, then rate one of the waiting deals. | The deal leaves the waiting list and the other student is notified. A second rating is impossible. | `reviews` #1–#5 |
 | **F17 — Reports** | Student 2 | Open the projector (`/f1/6`) → **Report this listing**. | It is the third reporter, so `/f1/6` is now a 404 for other students and a warning for its owner. | `reports` #2–#3 |
 | **F18 — Moderation** | Admin | See the admin scenarios below. | | `admin_logs` |
@@ -90,9 +90,9 @@ Use the fixture IDs as shown only after seeding an empty schema. All 20 features
 | **F20 — Notifications** | Student 3 | `/f20`. | An overdue reminder for the drafting tools; filters, mark as read and preferences work. | `lending_items` #3 |
 ### F11–F15 test notes
 
-- Creating records requires signing in and submitting the form's CSRF token; use the browser form rather than a direct SQL insert.
-- The seed fixtures are not disposable from the UI; avoid deleting them during a demo if you need to repeat the scenarios.
-- The current F11–F15 pages support their implemented create/detail and owner-scoped update/delete flows, but this guide only prescribes non-destructive create/read checks.
+- Creating records and using workflow actions requires signing in and submitting the form's CSRF token; use the browser forms rather than direct SQL inserts.
+- The seed includes several pre-existing active records, so create fresh F1 listings for the F12/F13/F14/F15 scenarios instead of trying to reuse seeded items.
+- F11–F15 include ownership checks, state transitions, and completion rules. Avoid deleting fixture records if you want to repeat the baseline demo.
 
 ## Admin testing scenarios
 

@@ -5,6 +5,7 @@
     <section class="card feature-card shadow-sm"><div class="card-body">
         <h1 class="h3 brand-accent"><?= htmlspecialchars($event['title'], ENT_QUOTES, 'UTF-8') ?></h1>
         <?php if (!empty($error)): ?><div class="alert alert-danger"><?= htmlspecialchars($error, ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
+        <?php if (!empty($flash)): ?><div class="alert alert-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <p><?= nl2br(htmlspecialchars((string)($event['description'] ?? ''), ENT_QUOTES, 'UTF-8')) ?></p>
         <p><strong>Location:</strong> <?= htmlspecialchars($event['location'], ENT_QUOTES, 'UTF-8') ?></p>
         <p><strong>Starts:</strong> <?= htmlspecialchars($event['starts_at'], ENT_QUOTES, 'UTF-8') ?></p>
@@ -13,7 +14,31 @@
         <p><strong>Status:</strong> <?= htmlspecialchars($event['status'], ENT_QUOTES, 'UTF-8') ?></p>
         <h2 class="h5 mt-4">Event items</h2>
         <?php if (!$items): ?><p class="text-secondary">No items have been linked to this event.</p><?php else: ?>
-            <ul><?php foreach ($items as $item): ?><li><?= htmlspecialchars($item['title'] . ' — ' . $item['category'] . ' — Tk ' . $item['price'], ENT_QUOTES, 'UTF-8') ?></li><?php endforeach; ?></ul>
+            <ul><?php foreach ($items as $item): ?><li>
+                <?= htmlspecialchars($item['title'] . ' — ' . $item['category'] . ' — Tk ' . $item['price'], ENT_QUOTES, 'UTF-8') ?>
+                <?php if (!empty($_SESSION['user_id']) && (int)$_SESSION['user_id'] === (int)$event['user_id']): ?>
+                    <form method="post" action="<?= site_url('f15/' . ((int)$event['id']) . '/items/' . ((int)$item['id']) . '/remove') ?>" class="d-inline">
+                        <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <button class="btn btn-sm btn-outline-danger ms-2" type="submit">Remove from event</button>
+                    </form>
+                <?php endif; ?>
+            </li><?php endforeach; ?></ul>
+        <?php endif; ?>
+        <?php if (!empty($_SESSION['user_id']) && (int)$_SESSION['user_id'] === (int)$event['user_id'] && in_array($event['status'], ['scheduled', 'active'], true)): ?>
+            <hr><h2 class="h5">Add your sale listings</h2>
+            <p class="text-secondary">Only your available, visible F1 listings with listing type “Sell” are shown. Linked listings remain available in the marketplace.</p>
+            <?php if (!empty($availableItems)): ?>
+                <form method="post" action="<?= site_url('f15/' . ((int)$event['id']) . '/items') ?>" class="d-flex gap-2">
+                    <input type="hidden" name="_csrf" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <select class="form-select" name="item_id" required>
+                        <option value="">Select a listing</option>
+                        <?php foreach ($availableItems as $availableItem): ?><option value="<?= (int)$availableItem['id'] ?>"><?= htmlspecialchars($availableItem['title'] . ' — Tk ' . $availableItem['price'], ENT_QUOTES, 'UTF-8') ?></option><?php endforeach; ?>
+                    </select>
+                    <button class="btn btn-primary" type="submit">Add listing</button>
+                </form>
+            <?php else: ?>
+                <p class="text-secondary">You have no eligible listings to add.</p>
+            <?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($_SESSION['user_id']) && (int)$_SESSION['user_id'] === (int)$event['user_id']): ?>
             <hr><h2 class="h5">Manage your event</h2>

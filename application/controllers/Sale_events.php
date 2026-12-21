@@ -21,6 +21,21 @@ class Sale_events extends MY_Controller
         return $this->Sale_event_model;
     }
 
+    private function setFlash(string $type, string $message): void
+    {
+        $_SESSION['f15_flash'] = ['type' => $type, 'message' => $message];
+    }
+
+    private function pullFlash(): ?array
+    {
+        if (!isset($_SESSION['f15_flash']) || !is_array($_SESSION['f15_flash'])) {
+            return null;
+        }
+        $flash = $_SESSION['f15_flash'];
+        unset($_SESSION['f15_flash']);
+        return $flash;
+    }
+
     public function index(): void
     {
         $this->renderView('events/index', [
@@ -53,11 +68,50 @@ class Sale_events extends MY_Controller
         if (!$event) {
             http_response_code(404);
         }
+        $userId = !empty($_SESSION['user_id']) ? (int)$_SESSION['user_id'] : 0;
+        $isOrganizer = $event && (int)$event['user_id'] === $userId;
         $this->renderView('events/detail', [
             'title' => 'Sale Event',
             'event' => $event,
             'items' => $event ? $model->itemsInEvent($id) : [],
+            'availableItems' => $isOrganizer ? $model->availableSaleItems($id, $userId) : [],
+            'flash' => $this->pullFlash(),
         ]);
+    }
+
+    public function addItem(int $eventId): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f15/' . $eventId);
+        }
+        $itemId = (int)($_POST['item_id'] ?? 0);
+        try {
+            if ($itemId < 1) {
+                throw new DomainException('Choose a sale listing to add.');
+            }
+            $this->model()->addItem($eventId, (int)$_SESSION['user_id'], $itemId);
+            $this->setFlash('success', 'Your sale listing was linked to the event.');
+        } catch (DomainException $exception) {
+            $this->setFlash('danger', $exception->getMessage());
+        }
+        $this->redirectTo('/f15/' . $eventId);
+    }
+
+    public function removeItem(int $eventId, int $itemId): void
+    {
+        $this->requireAuth();
+        if (!$this->verifyCsrfToken()) {
+            $this->setFlash('danger', 'Request verification failed. Please try again.');
+            $this->redirectTo('/f15/' . $eventId);
+        }
+        if (!$this->model()->removeItem($eventId, (int)$_SESSION['user_id'], $itemId)) {
+            $this->setFlash('danger', 'Event listing not found or you do not own this event.');
+        } else {
+            $this->setFlash('info', 'The listing was removed from the event. The marketplace listing is unchanged.');
+        }
+        $this->redirectTo('/f15/' . $eventId);
     }
 
     public function update(int $id): void
@@ -74,11 +128,16 @@ class Sale_events extends MY_Controller
         if ($error !== null) {
             $model = $this->model();
             $event = $model->findById($id);
+            $userId = (int)$_SESSION['user_id'];
             $this->renderView('events/detail', [
                 'title' => 'Sale Event',
                 'event' => $event,
                 'items' => $event ? $model->itemsInEvent($id) : [],
+                'availableItems' => $event && (int)$event['user_id'] === $userId
+                    ? $model->availableSaleItems($id, $userId)
+                    : [],
                 'error' => $error,
+                'flash' => null,
             ]);
             return;
         }

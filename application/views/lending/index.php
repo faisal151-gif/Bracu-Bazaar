@@ -5,6 +5,7 @@
             <div><h1 class="h3 brand-accent">F12: Item Lending &amp; Borrowing</h1><p class="mb-0">Lend items you rarely use to other students.</p></div>
             <a class="btn btn-primary" href="<?= site_url('f12/create') ?>">Offer an item</a>
         </div>
+        <?php if (!empty($flash)): ?><div class="alert alert-<?= htmlspecialchars($flash['type'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
         <?php if (!$records): ?><p class="text-secondary">No lending offers yet.</p><?php else: ?>
             <div class="table-responsive"><table class="table table-striped align-middle">
                 <thead><tr><th>Item</th><th>Owner</th><th>Available</th><th>Status</th><th>Details</th></tr></thead>
