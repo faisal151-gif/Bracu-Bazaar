@@ -5,7 +5,7 @@
 1. Use a **disposable test database**, not a database containing data you need.
 2. Import the project schema from `database.sql`.
 3. Run `seed_data.sql` once against the empty `bracu_bazaar` schema. The script uses fixed IDs, does not delete existing data, and is not intended to be run twice.
-4. Start Apache and MySQL in XAMPP, then open `http://localhost/bbzff1/` (or the name of your own folder in `htdocs`). Paths such as `/f16` below are relative to that address.
+4. Start Apache and MySQL in XAMPP, then open `http://localhost/Bracu-Bazaar/` (or the name of your own folder in `htdocs`). Paths such as `/f16` below are relative to that address.
 
 The seed inserts fixture rows only; the schema is in `database.sql`. Every fixture account uses the bcrypt hash for `password123`. The fixture IDs below are deterministic only when inserted into empty tables.
 
